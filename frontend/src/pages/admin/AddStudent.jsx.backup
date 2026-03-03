@@ -1,0 +1,218 @@
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import Layout from '../../components/Layout';
+import api from '../../services/api';
+import toast from 'react-hot-toast';
+
+export default function AddStudent() {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const [departments, setDepartments] = useState([]);
+  const [isEdit, setIsEdit] = useState(false);
+  const [formData, setFormData] = useState({
+    salutation: 'Selvan', 
+    photo: null,
+    emis: { hasEmis: false, emisNo: '' }, 
+    name: '', 
+    dob: '', 
+    gender: 'Male',
+    bloodGroup: '', 
+    religion: '', 
+    community: '', 
+    caste: '', 
+    communityCertificateNo: '', 
+    aadhaar: '',
+    specialAdmission: { hasSpecialAdmission: false, quotaDescription: '' },
+    firstGraduate: { isFirstGraduate: false, certificateNo: '' },
+    fatherName: '', 
+    fatherOccupation: '',
+    motherName: '', 
+    motherOccupation: '',
+    annualIncome: '',
+    incomeCertificateNo: '',
+    guardian: '', 
+    studentMobile: '', 
+    parentMobile: '',
+    email: '', 
+    communicationAddress: { 
+      state: 'Tamil Nadu', 
+      locationType: 'Rural',
+      district: '', 
+      taluk: '', 
+      village: '', 
+      town: '', 
+      wardNumber: '', 
+      address: '', 
+      pincode: '' 
+    },
+    academicYear: '', 
+    streamType: '', 
+    courseType: 'UG', 
+    course: '', 
+    branch: '', 
+    department: '',
+    dateOfAdmission: '', 
+    admissionType: 'Government Quota', 
+    studentStatus: 'studying in institute',
+    registerNo: '', 
+    rollNo: '', 
+    yearOfStudy: 1, 
+    umisNo: ''
+  });
+
+  useEffect(() => {
+    fetchDepartments();
+    if (id) {
+      setIsEdit(true);
+      fetchStudent();
+    }
+  }, [id]);
+
+  const fetchDepartments = async () => {
+    try {
+      const { data } = await api.get('/departments');
+      setDepartments(data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const fetchStudent = async () => {
+    try {
+      const { data } = await api.get(`/students?registerNo=${id}`);
+      if (data.students && data.students[0]) {
+        setFormData(data.students[0]);
+      }
+    } catch (error) {
+      toast.error('Failed to fetch student');
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      if (isEdit) {
+        await api.put(`/students/${formData._id}`, formData);
+        toast.success('Student updated successfully');
+      } else {
+        await api.post('/students', formData);
+        toast.success('Student created successfully');
+      }
+      navigate('/admin/students');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to save student');
+    }
+  };
+
+  return (
+    <Layout>
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold">{isEdit ? 'Edit Student' : 'Add Student'}</h1>
+        
+        <form onSubmit={handleSubmit} className="card space-y-6">
+          <div>
+            <h2 className="text-xl font-bold mb-4">General Information</h2>
+            <div className="grid grid-cols-3 gap-4">
+              <select value={formData.salutation} onChange={(e) => setFormData({...formData, salutation: e.target.value})} className="input-field">
+                <option>Thiru</option><option>Thirumathi</option><option>Selvan</option><option>Selvi</option>
+              </select>
+              <input type="text" placeholder="Name" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="input-field" required />
+              <input type="date" value={formData.dob} onChange={(e) => setFormData({...formData, dob: e.target.value})} className="input-field" required />
+              <select value={formData.gender} onChange={(e) => setFormData({...formData, gender: e.target.value})} className="input-field">
+                <option>Male</option><option>Female</option><option>Other</option>
+              </select>
+              <select value={formData.bloodGroup} onChange={(e) => setFormData({...formData, bloodGroup: e.target.value})} className="input-field">
+                <option value="">Select Blood Group</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+              </select>
+              <select value={formData.religion} onChange={(e) => setFormData({...formData, religion: e.target.value})} className="input-field">
+                <option value="">Select Religion</option>
+                <option value="Hindu">Hindu</option>
+                <option value="Muslim">Muslim</option>
+                <option value="Christian">Christian</option>
+                <option value="Sikh">Sikh</option>
+                <option value="Buddhist">Buddhist</option>
+                <option value="Jain">Jain</option>
+                <option value="Other">Other</option>
+              </select>
+              <select value={formData.community} onChange={(e) => setFormData({...formData, community: e.target.value})} className="input-field">
+                <option value="">Select Community</option>
+                <option value="OC">OC (Open Category)</option>
+                <option value="BC">BC (Backward Class)</option>
+                <option value="MBC">MBC (Most Backward Class)</option>
+                <option value="SC">SC (Scheduled Caste)</option>
+                <option value="ST">ST (Scheduled Tribe)</option>
+              </select>
+              <input type="text" placeholder="Caste" value={formData.caste} onChange={(e) => setFormData({...formData, caste: e.target.value})} className="input-field" />
+              <input type="text" placeholder="Aadhaar (12 digits)" value={formData.aadhaar} onChange={(e) => setFormData({...formData, aadhaar: e.target.value})} className="input-field" required maxLength="12" />
+            </div>
+          </div>
+
+          <div>
+            <h2 className="text-xl font-bold mb-4">Contact Information</h2>
+            <div className="grid grid-cols-3 gap-4">
+              <input type="text" placeholder="Father Name" value={formData.fatherName} onChange={(e) => setFormData({...formData, fatherName: e.target.value})} className="input-field" required />
+              <input type="text" placeholder="Mother Name" value={formData.motherName} onChange={(e) => setFormData({...formData, motherName: e.target.value})} className="input-field" required />
+              <input type="text" placeholder="Guardian" value={formData.guardian} onChange={(e) => setFormData({...formData, guardian: e.target.value})} className="input-field" />
+              <input type="tel" placeholder="Student Mobile" value={formData.studentMobile} onChange={(e) => setFormData({...formData, studentMobile: e.target.value})} className="input-field" required />
+              <input type="tel" placeholder="Parent Mobile" value={formData.parentMobile} onChange={(e) => setFormData({...formData, parentMobile: e.target.value})} className="input-field" required />
+              <input type="email" placeholder="Email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="input-field" required />
+              <input type="text" placeholder="District" value={formData.communicationAddress.district} onChange={(e) => setFormData({...formData, communicationAddress: {...formData.communicationAddress, district: e.target.value}})} className="input-field" />
+              <input type="text" placeholder="Taluk" value={formData.communicationAddress.taluk} onChange={(e) => setFormData({...formData, communicationAddress: {...formData.communicationAddress, taluk: e.target.value}})} className="input-field" />
+              <input type="text" placeholder="Pincode" value={formData.communicationAddress.pincode} onChange={(e) => setFormData({...formData, communicationAddress: {...formData.communicationAddress, pincode: e.target.value}})} className="input-field" />
+            </div>
+          </div>
+
+          <div>
+            <h2 className="text-xl font-bold mb-4">Academic Information</h2>
+            <div className="grid grid-cols-3 gap-4">
+              <input type="text" placeholder="Academic Year (2024-2025)" value={formData.academicYear} onChange={(e) => setFormData({...formData, academicYear: e.target.value})} className="input-field" required />
+              <select value={formData.courseType} onChange={(e) => setFormData({...formData, courseType: e.target.value})} className="input-field">
+                <option>UG</option><option>PG</option>
+              </select>
+              <select value={formData.course} onChange={(e) => setFormData({...formData, course: e.target.value})} className="input-field" required>
+                <option value="">Select Course</option>
+                <option value="B.Sc">B.Sc</option>
+                <option value="B.Com">B.Com</option>
+                <option value="B.A">B.A</option>
+                <option value="BBA">BBA</option>
+                <option value="BCA">BCA</option>
+                <option value="M.Sc">M.Sc</option>
+                <option value="M.Com">M.Com</option>
+                <option value="M.A">M.A</option>
+                <option value="MBA">MBA</option>
+                <option value="MCA">MCA</option>
+              </select>
+              <input type="text" placeholder="Branch" value={formData.branch} onChange={(e) => setFormData({...formData, branch: e.target.value})} className="input-field" required />
+              <input type="date" placeholder="Date of Admission" value={formData.dateOfAdmission} onChange={(e) => setFormData({...formData, dateOfAdmission: e.target.value})} className="input-field" />
+              <input type="text" placeholder="Register Number" value={formData.registerNo} onChange={(e) => setFormData({...formData, registerNo: e.target.value})} className="input-field" required />
+              <input type="text" placeholder="Roll Number" value={formData.rollNo} onChange={(e) => setFormData({...formData, rollNo: e.target.value})} className="input-field" />
+              <select value={formData.yearOfStudy} onChange={(e) => setFormData({...formData, yearOfStudy: e.target.value})} className="input-field" required>
+                <option value="">Select Year</option>
+                <option value="1">1st Year</option>
+                <option value="2">2nd Year</option>
+                <option value="3">3rd Year</option>
+                <option value="4">4th Year</option>
+                <option value="5">5th Year</option>
+              </select>
+              <input type="text" placeholder="UMIS No" value={formData.umisNo} onChange={(e) => setFormData({...formData, umisNo: e.target.value})} className="input-field" />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-4">
+            <button type="button" onClick={() => navigate(-1)} className="btn-secondary">Cancel</button>
+            <button type="button" onClick={() => setFormData({...formData})} className="btn-secondary">Clear</button>
+            <button type="submit" className="btn-primary">Save</button>
+          </div>
+        </form>
+      </div>
+    </Layout>
+  );
+}

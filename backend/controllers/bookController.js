@@ -6,17 +6,26 @@ import { generateBookId } from '../utils/generators.js';
 
 export const createBook = async (req, res) => {
   try {
-    const { name, author, publication, quantity } = req.body;
+    const { 
+      name, author, publication, quantity, rate, publisher,
+      supplier_company_name, bill_no, get_date, give_to_date
+    } = req.body;
 
     const count = await Book.countDocuments();
     const bookId = generateBookId(count + 1);
 
     const book = await Book.create({
       bookId,
+      supplier_company_name,
+      bill_no,
       name,
       author,
       publication,
       quantity,
+      rate,
+      publisher,
+      get_date,
+      give_to_date,
       available: quantity
     });
 
@@ -92,18 +101,38 @@ export const issueBook = async (req, res) => {
 export const getTransactions = async (req, res) => {
   try {
     const { userType } = req.query;
+    console.log('Fetching transactions for userType:', userType);
     
     const query = {};
     if (userType === 'staff') query.borrowerType = 'staff';
-    if (userType === 'student') query.borrowerType = 'student';
+    else if (userType === 'student') query.borrowerType = 'student';
+    // If userType is not provided, return all transactions
 
-    const transactions = await BookTransaction.find(query)
-      .populate('book')
-      .populate('borrower')
-      .sort({ createdAt: -1 });
+    console.log('Query:', query);
+
+    let transactions = await BookTransaction.find(query).sort({ createdAt: -1 });
+    console.log('Found transactions (raw):', transactions.length);
+
+    if (transactions.length === 0) {
+      return res.json([]);
+    }
+
+    transactions = await BookTransaction.populate(transactions, { 
+      path: 'book',
+      model: 'Book'
+    });
+    console.log('After book populate:', transactions.length);
+
+    transactions = await BookTransaction.populate(transactions, { 
+      path: 'borrower',
+      refPath: 'borrowerModel',
+      strictPopulate: false
+    });
+    console.log('After borrower populate:', transactions.length);
 
     res.json(transactions);
   } catch (error) {
+    console.error('Error fetching transactions:', error);
     res.status(500).json({ message: error.message });
   }
 };
@@ -186,6 +215,52 @@ export const deleteTransaction = async (req, res) => {
 
     await BookTransaction.findByIdAndDelete(req.params.id);
     res.json({ message: 'Transaction deleted' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const updateBook = async (req, res) => {
+  try {
+    const { 
+      supplier_company_name, bill_no, name, author, publication,
+      quantity, rate, publisher, get_date, give_to_date
+    } = req.body;
+
+    const book = await Book.findById(req.params.id);
+    if (!book) {
+      return res.status(404).json({ message: 'Book not found' });
+    }
+
+    const quantityDiff = quantity - book.quantity;
+    
+    book.supplier_company_name = supplier_company_name;
+    book.bill_no = bill_no;
+    book.name = name;
+    book.author = author;
+    book.publication = publication;
+    book.quantity = quantity;
+    book.rate = rate;
+    book.publisher = publisher;
+    book.get_date = get_date;
+    book.give_to_date = give_to_date;
+    book.available = book.available + quantityDiff;
+
+    await book.save();
+
+    res.status(200).json({ message: 'Book updated', book });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getBookById = async (req, res) => {
+  try {
+    const book = await Book.findById(req.params.id);
+    if (!book) {
+      return res.status(404).json({ message: 'Book not found' });
+    }
+    res.json(book);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

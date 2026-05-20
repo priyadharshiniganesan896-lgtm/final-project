@@ -12,9 +12,7 @@ export default function AddStudent() {
   const [isEdit, setIsEdit] = useState(false);
   const [photoPreview, setPhotoPreview] = useState(null);
   const [academicYears, setAcademicYears] = useState([]);
-  const [branches, setBranches] = useState([]);
   const [showNewAcademicYear, setShowNewAcademicYear] = useState(false);
-  const [showNewBranch, setShowNewBranch] = useState(false);
   
   const [formData, setFormData] = useState({
     salutation: 'Selvan',
@@ -69,7 +67,6 @@ export default function AddStudent() {
   useEffect(() => {
     fetchDepartments();
     fetchAcademicYears();
-    fetchBranches();
     if (id) {
       setIsEdit(true);
       fetchStudent();
@@ -90,16 +87,6 @@ export default function AddStudent() {
       const { data } = await api.get('/students');
       const years = [...new Set(data.students?.map(s => s.academicYear).filter(Boolean))];
       setAcademicYears(years);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const fetchBranches = async () => {
-    try {
-      const { data } = await api.get('/students');
-      const branchList = [...new Set(data.students?.map(s => s.branch).filter(Boolean))];
-      setBranches(branchList);
     } catch (error) {
       console.error(error);
     }
@@ -187,17 +174,23 @@ export default function AddStudent() {
     if (!validateForm()) return;
 
     try {
+      const selectedDepartment = departments.find((dept) => dept._id === formData.department);
+      const payload = {
+        ...formData,
+        branch: selectedDepartment?.branch || formData.branch || ''
+      };
+
       const submitData = new FormData();
-      Object.keys(formData).forEach(key => {
+      Object.keys(payload).forEach(key => {
         if (key === 'photo') {
           // Only append photo if it's a File object
-          if (formData.photo instanceof File) {
-            submitData.append('photo', formData.photo);
+          if (payload.photo instanceof File) {
+            submitData.append('photo', payload.photo);
           }
-        } else if (typeof formData[key] === 'object' && formData[key] !== null) {
-          submitData.append(key, JSON.stringify(formData[key]));
-        } else if (formData[key] !== null && formData[key] !== undefined) {
-          submitData.append(key, formData[key]);
+        } else if (typeof payload[key] === 'object' && payload[key] !== null) {
+          submitData.append(key, JSON.stringify(payload[key]));
+        } else if (payload[key] !== null && payload[key] !== undefined) {
+          submitData.append(key, payload[key]);
         }
       });
 
@@ -276,7 +269,13 @@ export default function AddStudent() {
               
               <div>
                 <label className="block text-sm font-semibold mb-2">Date of Birth *</label>
-                <input type="date" value={formData.dob} onChange={(e) => setFormData({...formData, dob: e.target.value})} className="input-field" required />
+                <input
+                  type="date"
+                  value={formData.dob}
+                  onChange={(e) => setFormData({...formData, dob: e.target.value})}
+                  className="input-field"
+                  required
+                />
               </div>
               
               <div>
@@ -684,53 +683,20 @@ export default function AddStudent() {
               </div>
               
               <div>
-                <label className="block text-sm font-semibold mb-2">Branch *</label>
-                {showNewBranch ? (
-                  <div className="flex gap-2">
-                    <input 
-                      type="text" 
-                      placeholder="e.g., Computer Science" 
-                      value={formData.branch} 
-                      onChange={(e) => setFormData({...formData, branch: e.target.value})} 
-                      className="input-field" 
-                      required 
-                    />
-                    <button 
-                      type="button" 
-                      onClick={() => setShowNewBranch(false)} 
-                      className="btn-secondary px-4"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <select 
-                      value={formData.branch} 
-                      onChange={(e) => {
-                        if (e.target.value === 'new') {
-                          setShowNewBranch(true);
-                          setFormData({...formData, branch: ''});
-                        } else {
-                          setFormData({...formData, branch: e.target.value});
-                        }
-                      }} 
-                      className="input-field" 
-                      required
-                    >
-                      <option value="">Select Branch</option>
-                      {branches.map(branch => (
-                        <option key={branch} value={branch}>{branch}</option>
-                      ))}
-                      <option value="new">+ Add New</option>
-                    </select>
-                  </div>
-                )}
-              </div>
-              
-              <div>
-                <label className="block text-sm font-semibold mb-2">Department</label>
-                <select value={formData.department} onChange={(e) => setFormData({...formData, department: e.target.value})} className="input-field">
+                <label className="block text-sm font-semibold mb-2">Department *</label>
+                <select
+                  value={formData.department}
+                  onChange={(e) => {
+                    const selectedDepartment = departments.find((dept) => dept._id === e.target.value);
+                    setFormData({
+                      ...formData,
+                      department: e.target.value,
+                      branch: selectedDepartment?.branch || ''
+                    });
+                  }}
+                  className="input-field"
+                  required
+                >
                   <option value="">Select Department</option>
                   {departments.map(dept => (
                     <option key={dept._id} value={dept._id}>{dept.branch}</option>
@@ -785,7 +751,14 @@ export default function AddStudent() {
               
               <div>
                 <label className="block text-sm font-semibold mb-2">Register Number *</label>
-                <input type="text" placeholder="e.g., 24CSC001" value={formData.registerNo} onChange={(e) => setFormData({...formData, registerNo: e.target.value})} className="input-field" required />
+                <input
+                  type="text"
+                  placeholder="e.g., 24CSC001"
+                  value={formData.registerNo}
+                  onChange={(e) => setFormData({...formData, registerNo: e.target.value.toUpperCase().trim()})}
+                  className="input-field"
+                  required
+                />
               </div>
               
               <div>

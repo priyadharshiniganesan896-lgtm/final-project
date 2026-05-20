@@ -1,27 +1,29 @@
 import express from 'express';
-import { protect } from '../middleware/auth.js';
-import { 
+import { protect, authorize } from '../middleware/auth.js';
+import {
   getMarks,
+  getStudentsForMarks,
   saveMarks,
-  saveSubjectWiseMarks, 
-  getSubmittedSubjects, 
-  getStudentsByFilter,
-  saveClassWiseMarks,
-  getClassWiseMarks,
   getStudentMarks,
-  getReport
+  getExaminations,
+  getFacultySubjects,
+  getFacultyStudents,
+  deleteMarks
 } from '../controllers/marksController.js';
 
 const router = express.Router();
 
+// Existing routes
 router.get('/', protect, getMarks);
-router.post('/', protect, saveMarks);
-router.post('/subject-wise', protect, saveSubjectWiseMarks);
-router.get('/submitted-subjects', protect, getSubmittedSubjects);
-router.get('/students', protect, getStudentsByFilter);
-router.post('/class-wise', protect, saveClassWiseMarks);
-router.get('/class-wise', protect, getClassWiseMarks);
+router.get('/students', protect, authorize('faculty', 'hod'), getStudentsForMarks);
+router.post('/', protect, authorize('faculty', 'hod'), saveMarks);
 router.get('/student/:registerNo', protect, getStudentMarks);
-router.get('/report', protect, getReport);
+router.get('/examinations', protect, getExaminations);
+
+// New faculty-specific routes
+router.get('/faculty/subjects', protect, authorize('faculty', 'hod'), getFacultySubjects);
+router.get('/faculty/students', protect, authorize('faculty', 'hod'), getFacultyStudents);
+router.post('/faculty/save', protect, authorize('faculty', 'hod'), saveMarks);
+router.delete('/', protect, authorize('faculty', 'hod'), deleteMarks);
 
 export default router;

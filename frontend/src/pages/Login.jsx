@@ -2,45 +2,45 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
-import { GraduationCap, Lock, Mail, UserCircle } from 'lucide-react';
-import { patterns, messages } from '../utils/validation';
+import { GraduationCap, Lock, Mail } from 'lucide-react';
+import api from '../services/api';
 
 export default function Login() {
-  const [formData, setFormData] = useState({ email: '', password: '', role: 'admin' });
+  const [formData, setFormData] = useState({ email: '', password: '' });
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({});
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const validateField = (name, value) => {
-    if (name === 'email' && value) {
-      if (formData.role === 'student') {
-        return !patterns.registerNo.test(value) ? messages.registerNo : '';
-      } else {
-        return !patterns.email.test(value) ? messages.email : '';
-      }
-    }
-    return '';
-  };
-
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
-    const error = validateField(name, value);
-    setErrors({ ...errors, [name]: error });
-  };
-
-  const handleRoleChange = (e) => {
-    const role = e.target.value;
-    setFormData({ ...formData, role, email: '' });
-    setErrors({});
+    setFormData({ ...formData, [name]: value.trim() });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (errors.email) {
-      toast.error('Please fix validation errors');
+    if (isForgotPassword) {
+      if (!formData.email) {
+        toast.error('Please enter your email ID');
+        return;
+      }
+      
+      setLoading(true);
+      try {
+        const { data } = await api.post('/auth/recover-credentials', { email: formData.email });
+        toast.success(data.message || 'Credentials sent to your email');
+        setIsForgotPassword(false);
+      } catch (error) {
+        toast.error(error.response?.data?.message || 'Failed to send credentials');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+    
+    if (!formData.email || !formData.password) {
+      toast.error('Please enter email/user ID and password');
       return;
     }
     
@@ -53,13 +53,15 @@ export default function Login() {
       const routes = {
         admin: '/admin/dashboard',
         faculty: '/faculty/dashboard',
+        hod: '/faculty/dashboard',
         student: '/student/dashboard',
-        librarian: '/librarian/dashboard'
+        librarian: '/librarian/dashboard',
+        activity_admin: '/activity-admin/dashboard'
       };
       
-      navigate(routes[user.role]);
+      navigate(routes[user.role] || '/student/dashboard');
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Login failed');
+      toast.error('Invalid username or password');
     } finally {
       setLoading(false);
     }
@@ -70,37 +72,21 @@ export default function Login() {
       <div className="w-full max-w-md">
         <div className="bg-white rounded-2xl shadow-2xl p-8 border-2 border-gray-200">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-blue-900 rounded-2xl mb-4 shadow-lg">
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-blue-600 rounded-2xl mb-4 shadow-lg">
               <GraduationCap className="w-10 h-10 text-white" />
             </div>
             <h1 className="text-4xl font-bold text-gray-900">
-              College ERP
+              GASCV
             </h1>
-            <p className="text-gray-600 mt-2 font-medium">Welcome back! Please sign in</p>
+            <p className="text-gray-600 mt-2 font-medium">
+              {isForgotPassword ? 'Recover your credentials' : 'Welcome back! Please sign in'}
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">Role</label>
-              <div className="relative">
-                <UserCircle className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <select
-                  value={formData.role}
-                  onChange={handleRoleChange}
-                  className="input-field pl-10 appearance-none cursor-pointer"
-                  required
-                >
-                  <option value="admin">Admin</option>
-                  <option value="faculty">Staff</option>
-                  <option value="student">Student</option>
-                  <option value="librarian">Librarian</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
-                {formData.role === 'student' ? 'Register Number' : 'Email'}
+                {isForgotPassword ? 'Email Address' : 'Email or Staff/Student ID'}
               </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -110,42 +96,62 @@ export default function Login() {
                   value={formData.email}
                   onChange={handleChange}
                   className="input-field pl-10"
-                  placeholder={formData.role === 'student' ? 'Enter register number' : 'Enter email'}
+                  placeholder={isForgotPassword ? "Enter your email ID" : "Enter email or user ID"}
                   required
                 />
-                {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
               </div>
             </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="password"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="input-field pl-10"
-                  placeholder="Enter password"
-                  required
-                />
+            {!isForgotPassword && (
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  <input
+                    type="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    className="input-field pl-10"
+                    placeholder="Enter password"
+                    required={!isForgotPassword}
+                  />
+                </div>
               </div>
-            </div>
+            )}
+
+            {!isForgotPassword && (
+              <div className="flex justify-start">
+                <button
+                  type="button"
+                  onClick={() => setIsForgotPassword(true)}
+                  className="text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors"
+                >
+                  Forgot Username or password?
+                </button>
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={loading}
               className="w-full btn-primary py-3.5 text-lg font-semibold shadow-xl"
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? (isForgotPassword ? 'Sending...' : 'Signing in...') : (isForgotPassword ? 'Send Credentials' : 'Sign In')}
             </button>
+            
+            {isForgotPassword && (
+              <div className="text-center mt-4">
+                <button
+                  type="button"
+                  onClick={() => setIsForgotPassword(false)}
+                  className="text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors"
+                >
+                  Back to Login
+                </button>
+              </div>
+            )}
           </form>
-
-          <div className="mt-6 p-4 bg-gray-100 rounded-xl border-2 border-gray-300">
-            <p className="text-xs text-gray-700 text-center font-medium">
-              <span className="font-bold text-blue-900">Default Admin:</span> admin@gmail.com / admin123
-            </p>
-          </div>
         </div>
       </div>
     </div>

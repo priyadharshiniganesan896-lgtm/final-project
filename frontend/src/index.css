@@ -2,6 +2,89 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer utilities {
+  @keyframes scroll-up {
+    0% {
+      transform: translateY(0);
+    }
+    100% {
+      transform: translateY(-50%);
+    }
+  }
+
+  @keyframes scroll {
+    0% {
+      transform: translateY(0);
+    }
+    100% {
+      transform: translateY(-50%);
+    }
+  }
+
+  .animate-scroll {
+    animation: scroll 15s linear infinite;
+  }
+
+  .animate-scroll:hover {
+    animation-play-state: paused;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  .auto-scroll {
+    animation: scroll-up 12s linear infinite;
+  }
+
+  .auto-scroll:hover {
+    animation-play-state: paused;
+  }
+
+  .scroll-up {
+    animation: scroll-up 8s linear infinite;
+  }
+  
+  .scroll-up:hover {
+    animation-play-state: paused;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+  
+  .scrollbar-thumb-gray-300 {
+    scrollbar-color: #d1d5db transparent;
+  }
+  
+  .scrollbar-track-gray-100 {
+    scrollbar-track-color: #f3f4f6;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: #f3f4f6;
+    border-radius: 3px;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 3px;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+  }
+}
+
 @layer base {
   body {
     @apply bg-gray-50 min-h-screen;
@@ -14,7 +97,7 @@
   }
   
   .btn-primary {
-    @apply bg-blue-900 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-blue-800 transition-all duration-300 shadow-md hover:shadow-lg;
+    @apply bg-blue-600 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-blue-700 transition-all duration-300 shadow-md hover:shadow-lg;
   }
   
   .btn-secondary {
@@ -22,7 +105,7 @@
   }
   
   .input-field {
-    @apply w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:border-blue-900 transition-all duration-200;
+    @apply w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition-all duration-200;
   }
   
   .sidebar-link {
@@ -30,7 +113,7 @@
   }
   
   .sidebar-link-active {
-    @apply flex items-center gap-3 px-4 py-3 rounded-lg bg-white text-blue-900 font-semibold shadow-lg;
+    @apply flex items-center gap-3 px-4 py-3 rounded-lg bg-white text-blue-600 font-semibold shadow-lg;
   }
 }
 

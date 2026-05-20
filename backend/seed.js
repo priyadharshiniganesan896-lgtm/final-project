@@ -81,6 +81,7 @@ const seedData = async () => {
     await faculty3.save();
     faculty.push(faculty3);
 
+
     // Librarian
     const librarian = new User({
       userId: 'GASCLIB01',

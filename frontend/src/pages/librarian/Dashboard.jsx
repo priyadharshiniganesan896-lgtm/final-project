@@ -1,20 +1,33 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import api from '../../services/api';
 import { BookOpen, Users, GraduationCap } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [stats, setStats] = useState({ totalBooks: 0, staffBooks: 0, studentBooks: 0 });
+  const [profile, setProfile] = useState(null);
 
   useEffect(() => {
     fetchStats();
+    fetchProfile();
   }, []);
 
   const fetchStats = async () => {
     try {
       const { data } = await api.get('/books/stats');
       setStats(data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const fetchProfile = async () => {
+    try {
+      const { data } = await api.get('/auth/profile');
+      setProfile(data);
     } catch (error) {
       console.error(error);
     }
@@ -50,6 +63,27 @@ export default function Dashboard() {
             </motion.div>
           ))}
         </div>
+
+        {profile && (
+          <div className="card">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">Librarian Profile</h2>
+              <button onClick={() => navigate('/librarian/profile')} className="btn-secondary">
+                Edit Profile
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <p><span className="font-semibold">Name:</span> {profile.name || '-'}</p>
+              <p><span className="font-semibold">User ID:</span> {profile.userId || '-'}</p>
+              <p><span className="font-semibold">Designation:</span> {profile.designation || 'Librarian'}</p>
+              <p><span className="font-semibold">Email:</span> {profile.email || '-'}</p>
+              <p><span className="font-semibold">Phone:</span> {profile.phone || '-'}</p>
+              <p><span className="font-semibold">Date of Birth:</span> {profile.dob ? new Date(profile.dob).toLocaleDateString('en-GB') : '-'}</p>
+              <p className="md:col-span-2"><span className="font-semibold">Address:</span> {profile.residentialAddress || profile.address || '-'}</p>
+            </div>
+          </div>
+        )}
       </div>
     </Layout>
   );

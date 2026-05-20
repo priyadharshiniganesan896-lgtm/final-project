@@ -16,6 +16,11 @@ export default function SubjectWise() {
   const [currentSubject, setCurrentSubject] = useState(null);
   const [academicYears, setAcademicYears] = useState([]);
 
+  const formatMark = (value) => {
+    const num = Number(value) || 0;
+    return Number.isInteger(num) ? String(num) : num.toFixed(2);
+  };
+
   useEffect(() => {
     fetchAcademicYears();
   }, []);
@@ -57,8 +62,8 @@ export default function SubjectWise() {
 
   const handleProceedStep2 = async () => {
     try {
-      const { data: subjects } = await api.get('/subjects', { 
-        params: { courseType: filters.courseType, year: filters.course } 
+      const { data: subjects } = await api.get('/marks/faculty/subjects', {
+        params: { courseType: filters.courseType, academicYear: filters.academicYear }
       });
       setAvailableSubjects(subjects);
       setStep(3);
@@ -98,23 +103,23 @@ export default function SubjectWise() {
           return {
             markId: existing._id,
             studentId: student._id,
-            internal1: existing.internal1 || '',
-            internal2: existing.internal2 || '',
-            avg: existing.avg || '',
-            assignment: existing.assignment || '',
-            attendance: existing.attendance || '',
-            seminar: existing.seminar || '',
+            internal1: 0,
+            internal2: 0,
+            avg: 0,
+            assignment: 0,
+            attendance: 0,
+            seminar: 0,
             total: existing.total || 0
           };
         }
         return {
           studentId: student._id,
-          internal1: '',
-          internal2: '',
-          avg: '',
-          assignment: '',
-          attendance: '',
-          seminar: '',
+          internal1: 0,
+          internal2: 0,
+          avg: 0,
+          assignment: 0,
+          attendance: 0,
+          seminar: 0,
           total: 0
         };
       });
@@ -126,43 +131,16 @@ export default function SubjectWise() {
     }
   };
 
-  const handleMarkChange = (index, field, value) => {
+  const handleMarkChange = (index, value) => {
     const newMarks = [...marks];
-    
-    // Handle empty string
-    if (value === '') {
-      newMarks[index][field] = '';
-      newMarks[index].total = (newMarks[index].avg || 0) + (newMarks[index].assignment || 0) + 
-                              (newMarks[index].attendance || 0) + (newMarks[index].seminar || 0);
-      setMarks(newMarks);
+    const numValue = Number(value || 0);
+
+    if (numValue > 25) {
+      toast.error('Internal mark maximum is 25');
       return;
     }
-    
-    const numValue = parseFloat(value);
-    
-    // Validate max marks
-    if (field === 'internal1' || field === 'internal2') {
-      if (numValue > 10) {
-        toast.error('Internal marks maximum is 10');
-        return;
-      }
-    }
-    if (field === 'assignment' || field === 'attendance' || field === 'seminar') {
-      if (numValue > 5) {
-        toast.error('Maximum mark is 5');
-        return;
-      }
-    }
-    if (field === 'avg' && numValue > 10) {
-      toast.error('Average maximum is 10');
-      return;
-    }
-    
-    newMarks[index][field] = numValue;
-    
-    newMarks[index].total = (newMarks[index].avg || 0) + (newMarks[index].assignment || 0) + 
-                            (newMarks[index].attendance || 0) + (newMarks[index].seminar || 0);
-    
+
+    newMarks[index].total = numValue;
     setMarks(newMarks);
   };
 
@@ -302,13 +280,7 @@ export default function SubjectWise() {
                     <th className="px-2 py-3">S.No</th>
                     <th className="px-2 py-3">Register No</th>
                     <th className="px-2 py-3">Name</th>
-                    <th className="px-2 py-3">Internal 1 (10)</th>
-                    <th className="px-2 py-3">Internal 2 (10)</th>
-                    <th className="px-2 py-3">Avg (10)</th>
-                    <th className="px-2 py-3">Assignment (5)</th>
-                    <th className="px-2 py-3">Attendance (5)</th>
-                    <th className="px-2 py-3">Seminar (5)</th>
-                    <th className="px-2 py-3">Total</th>
+                    <th className="px-2 py-3">Internal Mark (25)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -320,70 +292,14 @@ export default function SubjectWise() {
                       <td className="px-2 py-3">
                         <input 
                           type="number" 
-                          value={marks[i]?.internal1 === '' ? '' : marks[i]?.internal1}
-                          onChange={(e) => handleMarkChange(i, 'internal1', e.target.value)}
+                          value={marks[i]?.total ?? 0}
+                          onChange={(e) => handleMarkChange(i, e.target.value)}
                           className="w-20 px-2 py-1 border rounded"
-                          max="10"
-                          step="0.5"
+                          max="25"
+                          min="0"
                           placeholder="0"
                         />
                       </td>
-                      <td className="px-2 py-3">
-                        <input 
-                          type="number" 
-                          value={marks[i]?.internal2 === '' ? '' : marks[i]?.internal2}
-                          onChange={(e) => handleMarkChange(i, 'internal2', e.target.value)}
-                          className="w-20 px-2 py-1 border rounded"
-                          max="10"
-                          step="0.5"
-                          placeholder="0"
-                        />
-                      </td>
-                      <td className="px-2 py-3">
-                        <input 
-                          type="number" 
-                          value={marks[i]?.avg === '' ? '' : marks[i]?.avg}
-                          onChange={(e) => handleMarkChange(i, 'avg', e.target.value)}
-                          className="w-20 px-2 py-1 border rounded bg-yellow-50"
-                          max="10"
-                          step="0.5"
-                          placeholder="0"
-                        />
-                      </td>
-                      <td className="px-2 py-3">
-                        <input 
-                          type="number" 
-                          value={marks[i]?.assignment === '' ? '' : marks[i]?.assignment}
-                          onChange={(e) => handleMarkChange(i, 'assignment', e.target.value)}
-                          className="w-20 px-2 py-1 border rounded"
-                          max="5"
-                          step="0.5"
-                          placeholder="0"
-                        />
-                      </td>
-                      <td className="px-2 py-3">
-                        <input 
-                          type="number" 
-                          value={marks[i]?.attendance === '' ? '' : marks[i]?.attendance}
-                          onChange={(e) => handleMarkChange(i, 'attendance', e.target.value)}
-                          className="w-20 px-2 py-1 border rounded"
-                          max="5"
-                          step="0.5"
-                          placeholder="0"
-                        />
-                      </td>
-                      <td className="px-2 py-3">
-                        <input 
-                          type="number" 
-                          value={marks[i]?.seminar === '' ? '' : marks[i]?.seminar}
-                          onChange={(e) => handleMarkChange(i, 'seminar', e.target.value)}
-                          className="w-20 px-2 py-1 border rounded"
-                          max="5"
-                          step="0.5"
-                          placeholder="0"
-                        />
-                      </td>
-                      <td className="px-2 py-3 font-bold text-blue-600">{marks[i]?.total.toFixed(2) || 0}</td>
                     </tr>
                   ))}
                 </tbody>

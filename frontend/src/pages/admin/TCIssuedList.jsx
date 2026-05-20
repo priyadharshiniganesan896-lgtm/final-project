@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
-import { Printer, Edit, Trash2, Eye } from 'lucide-react';
+import { Printer, Pencil, Trash2, Eye } from 'lucide-react';
 
 export default function TCIssuedList() {
   const navigate = useNavigate();

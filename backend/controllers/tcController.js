@@ -4,19 +4,28 @@ import Department from '../models/Department.js';
 
 // Generate TC ID in format: GASYYYYDDNNNN (13 digits)
 const generateTCId = async (joiningYear, departmentNumber) => {
-  const prefix = 'GAS';
-  const year = joiningYear.toString();
-  const deptCode = departmentNumber.toString().padStart(2, '0');
-  const random = Math.floor(1000 + Math.random() * 9000); // 4-digit random (1000-9999)
-  const tcId = `${prefix}${year}${deptCode}${random}`;
-  
-  // Check uniqueness
-  const exists = await TC.findOne({ tcId });
-  if (exists) {
-    return generateTCId(joiningYear, departmentNumber); // Regenerate if duplicate
+  try {
+    const prefix = 'GAS';
+    const year = joiningYear.toString().padStart(4, '0');
+    const deptCode = String(departmentNumber).padStart(2, '0').slice(-2);
+    const random = Math.floor(1000 + Math.random() * 9000);
+    const tcId = `${prefix}${year}${deptCode}${random}`;
+    
+    if (tcId.length !== 13) {
+      console.log('TC ID length issue:', { prefix, year, deptCode, random, tcId, tcIdLength: tcId.length });
+    }
+    
+    // Check uniqueness
+    const exists = await TC.findOne({ tcId });
+    if (exists) {
+      return generateTCId(joiningYear, departmentNumber);
+    }
+    
+    return tcId;
+  } catch (error) {
+    console.error('Error generating TC ID:', error);
+    return null;
   }
-  
-  return tcId;
 };
 
 export const generateTC = async (req, res) => {
@@ -31,30 +40,41 @@ export const generateTC = async (req, res) => {
     
     // Validate required data
     if (!student.dateOfAdmission) {
-      return res.status(400).json({ message: 'Student admission date not found' });
+      return res.status(400).json({ message: 'Student admission date not found. Please update student admission date first.' });
     }
-    if (!student.department?.departmentNumber) {
-      return res.status(400).json({ message: 'Department code not found' });
+    if (!student.department?.departmentCode) {
+      return res.status(400).json({ message: 'Department code not found. Please update department for the student first.' });
     }
     
     // Extract joining year from admission date
     const joiningYear = new Date(student.dateOfAdmission).getFullYear();
-    const departmentNumber = student.department.departmentNumber;
+    const departmentNumber = student.department.departmentCode;
     
     // Generate TC ID
     const tcId = await generateTCId(joiningYear, departmentNumber);
     
     // Validate TC ID length
-    if (tcId.length !== 13) {
-      return res.status(500).json({ message: 'TC ID generation failed - invalid length' });
+    if (!tcId || tcId.length !== 13) {
+      return res.status(500).json({ message: 'TC ID generation failed - invalid length. Please check student admission date and department code.' });
     }
+
+    const umisNoRaw = tcData.umisNo || student.umisNo || '';
+    const umisNo = String(umisNoRaw).replace(/\D/g, '');
+    if (!umisNo || umisNo.length < 10) {
+      return res.status(400).json({ message: 'UMIS number must be at least 10 digits. Please update student UMIS number first.' });
+    }
+    
+    // Take first 10 digits if longer
+    const umisNoFinal = umisNo.slice(0, 10);
 
     const tc = await TC.create({
       ...tcData,
+      umisNo: umisNoFinal,
       tcId,
       joiningYear,
       departmentCode: departmentNumber,
       student: tcData.studentId,
+      collegeLogo: req.file ? req.file.filename : null,
       issuedBy: req.user._id
     });
 

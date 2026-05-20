@@ -1,18 +1,23 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
 import { Printer } from 'lucide-react';
 
 export default function Transactions() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState('staff');
   const [transactions, setTransactions] = useState([]);
   const [showIssue, setShowIssue] = useState(false);
   const [books, setBooks] = useState([]);
   const [users, setUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [bookSearchTerm, setBookSearchTerm] = useState('');
   const [filteredUsers, setFilteredUsers] = useState([]);
+  const [filteredBooks, setFilteredBooks] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showBookSuggestions, setShowBookSuggestions] = useState(false);
   const [issueData, setIssueData] = useState({ userId: '', bookId: '', userType: 'student' });
 
   useEffect(() => {
@@ -71,6 +76,28 @@ export default function Transactions() {
     }
   };
 
+  const handleBookSearch = (value) => {
+    setBookSearchTerm(value);
+    if (value.length > 0) {
+      const filtered = books.filter(b => 
+        b.bookId?.toLowerCase().includes(value.toLowerCase()) ||
+        b.name?.toLowerCase().includes(value.toLowerCase()) ||
+        b.author?.toLowerCase().includes(value.toLowerCase())
+      );
+      setFilteredBooks(filtered);
+      setShowBookSuggestions(true);
+    } else {
+      setFilteredBooks([]);
+      setShowBookSuggestions(false);
+    }
+  };
+
+  const selectBook = (book) => {
+    setBookSearchTerm(`${book.bookId} - ${book.name}`);
+    setIssueData({...issueData, bookId: book._id});
+    setShowBookSuggestions(false);
+  };
+
   const selectUser = (user) => {
     setSearchTerm(`${user.displayId} - ${user.name}`);
     setIssueData({...issueData, userId: user.displayId});
@@ -85,7 +112,9 @@ export default function Transactions() {
       setShowIssue(false);
       setIssueData({ userId: '', bookId: '', userType: 'student' });
       setSearchTerm('');
+      setBookSearchTerm('');
       fetchTransactions();
+      fetchBooks();
     } catch (error) {
       toast.error('Failed to issue book');
     }
@@ -132,7 +161,7 @@ export default function Transactions() {
     }
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => navigate(`/librarian/transactions/print?userType=${tab}`);
 
   return (
     <Layout>
@@ -267,14 +296,32 @@ export default function Transactions() {
                     </div>
                   )}
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Select Book</label>
-                  <select value={issueData.bookId} onChange={(e) => setIssueData({...issueData, bookId: e.target.value})} className="input-field" required>
-                    <option value="">Select Book</option>
-                    {books.map(b => (
-                      <option key={b._id} value={b._id}>{b.bookId} - {b.name} (Available: {b.available})</option>
-                    ))}
-                  </select>
+                <div className="relative">
+                  <label className="block text-sm font-medium mb-2">Search Book (Book ID / Name / Author)</label>
+                  <input 
+                    type="text" 
+                    placeholder="Type to search books..." 
+                    value={bookSearchTerm} 
+                    onChange={(e) => handleBookSearch(e.target.value)}
+                    onFocus={() => bookSearchTerm && setShowBookSuggestions(true)}
+                    className="input-field" 
+                    required 
+                  />
+                  {showBookSuggestions && filteredBooks.length > 0 && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                      {filteredBooks.map(b => (
+                        <div 
+                          key={b._id} 
+                          onClick={() => selectBook(b)}
+                          className="px-4 py-3 hover:bg-blue-50 cursor-pointer border-b"
+                        >
+                          <div className="font-medium text-blue-600">{b.bookId} - {b.name}</div>
+                          <div className="text-sm text-gray-600">Author: {b.author}</div>
+                          <div className="text-xs text-green-600 mt-1">Available: {b.available} copies</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex justify-end gap-4">
                   <button type="button" onClick={() => setShowIssue(false)} className="btn-secondary">Cancel</button>

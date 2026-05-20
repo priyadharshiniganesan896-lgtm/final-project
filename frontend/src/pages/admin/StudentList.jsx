@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
-import { Plus, Trash2, Edit, Eye, Check } from 'lucide-react';
+import { Plus, Trash2, Pencil, Eye, Check, Printer } from 'lucide-react';
 
 export default function StudentList() {
   const [students, setStudents] = useState([]);
@@ -66,6 +66,98 @@ export default function StudentList() {
   const handleView = (student) => {
     setViewData(student);
     setShowViewModal(true);
+  };
+
+  const handlePrint = (student) => {
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Student Details - ${student.name}</title>
+        <style>
+          @media print {
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          }
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { font-family: 'Segoe UI', Arial, sans-serif; padding: 30px; background: white; }
+          .print-container { max-width: 800px; margin: 0 auto; }
+          .print-header { text-align: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 2px solid #333; }
+          .print-header h1 { font-size: 24px; color: #333; margin-bottom: 5px; }
+          .print-header p { font-size: 14px; color: #666; }
+          .student-photo { width: 120px; height: 120px; border: 3px solid #333; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 20px; }
+          .section { margin-bottom: 20px; }
+          .section-title { font-size: 14px; font-weight: bold; background: #333; color: white; padding: 8px 12px; margin-bottom: 10px; }
+          .info-grid { display: table; width: 100%; border-collapse: collapse; }
+          .info-row { display: table-row; }
+          .info-label { display: table-cell; width: 35%; padding: 8px 10px; background: #f5f5f5; border: 1px solid #ddd; font-weight: 600; font-size: 12px; }
+          .info-value { display: table-cell; padding: 8px 10px; border: 1px solid #ddd; font-size: 12px; }
+          .no-photo { text-align: center; color: #999; font-style: italic; }
+        </style>
+      </head>
+      <body>
+        <div class="print-container">
+          <div class="print-header">
+            <h1>Student Details</h1>
+            <p>Academic Record</p>
+          </div>
+          ${student.photo 
+            ? `<img src="http://localhost:5000/${student.photo}" class="student-photo" alt="Student Photo" />`
+            : '<p class="no-photo">No Photo Available</p>'
+          }
+          <div class="section">
+            <div class="section-title">Personal Information</div>
+            <div class="info-grid">
+              <div class="info-row"><div class="info-label">Register Number</div><div class="info-value">${student.registerNo || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Student Name</div><div class="info-value">${student.name || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Date of Birth</div><div class="info-value">${student.dob ? new Date(student.dob).toLocaleDateString('en-GB') : '-'}</div></div>
+              <div class="info-row"><div class="info-label">Gender</div><div class="info-value">${student.gender || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Blood Group</div><div class="info-value">${student.bloodGroup || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Aadhaar Number</div><div class="info-value">${student.aadhaar || '-'}</div></div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-title">Academic Information</div>
+            <div class="info-grid">
+              <div class="info-row"><div class="info-label">Course Type</div><div class="info-value">${student.courseType || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Course</div><div class="info-value">${student.course || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Department / Branch</div><div class="info-value">${student.branch || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Class</div><div class="info-value">${student.yearOfStudy ? `${student.yearOfStudy} Year` : '-'}</div></div>
+              <div class="info-row"><div class="info-label">Academic Year</div><div class="info-value">${student.academicYear || '-'}</div></div>
+              <div class="info-row"><div class="info-label">UMIS Number</div><div class="info-value">${student.umisNo || '-'}</div></div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-title">Contact Information</div>
+            <div class="info-grid">
+              <div class="info-row"><div class="info-label">Phone Number</div><div class="info-value">${student.studentMobile || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Parent Mobile</div><div class="info-value">${student.parentMobile || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Email</div><div class="info-value">${student.email || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Address</div><div class="info-value">${student.permanentAddress || '-'}</div></div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-title">Parent / Guardian Details</div>
+            <div class="info-grid">
+              <div class="info-row"><div class="info-label">Father Name</div><div class="info-value">${student.fatherName || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Mother Name</div><div class="info-value">${student.motherName || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Father Occupation</div><div class="info-value">${student.fatherOccupation || '-'}</div></div>
+              <div class="info-row"><div class="info-label">Annual Income</div><div class="info-value">${student.annualIncome || '-'}</div></div>
+            </div>
+          </div>
+        </div>
+        <script>window.onload = function() { window.print(); window.close(); }</script>
+      </body>
+      </html>
+    `;
+    
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+    } else {
+      alert('Please allow popups to print');
+    }
   };
 
   return (
@@ -139,8 +231,11 @@ export default function StudentList() {
                       <button onClick={() => handleView(student)} className="text-green-600 hover:text-green-800" title="View">
                         <Eye className="w-5 h-5" />
                       </button>
+                      <button onClick={() => handlePrint(student)} className="text-purple-600 hover:text-purple-800" title="Print">
+                        <Printer className="w-5 h-5" />
+                      </button>
                       <button onClick={() => navigate(`/admin/students/edit/${student.registerNo}`)} className="text-blue-600 hover:text-blue-800" title="Edit">
-                        <Edit className="w-5 h-5" />
+                        <Pencil className="w-5 h-5" />
                       </button>
                       <button onClick={() => handleDelete(student._id)} className="text-red-600 hover:text-red-800" title="Delete">
                         <Trash2 className="w-5 h-5" />
@@ -267,7 +362,10 @@ export default function StudentList() {
                   </div>
                 </div>
               </div>
-              <div className="flex justify-end mt-6">
+              <div className="flex justify-end mt-6 gap-4">
+                <button onClick={() => handlePrint(viewData)} className="btn-secondary flex items-center gap-2 px-8 py-3">
+                  <Printer className="w-5 h-5" /> Print
+                </button>
                 <button onClick={() => setShowViewModal(false)} className="btn-primary px-8 py-3">
                   Close
                 </button>
